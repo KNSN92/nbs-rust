@@ -1,4 +1,4 @@
-use core::slice;
+use core::{ptr, slice};
 use std::{
     collections::{HashMap, hash_map::Entry},
     mem,
