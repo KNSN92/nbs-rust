@@ -48,10 +48,9 @@ pub enum CacheCapacity {
     Unbounded,
 }
 
-pub struct PrefetchableNoteAudioStream<S, C, I>
+pub struct PrefetchableNoteAudioStream<S, I>
 where
-    S: NbsStream<(Note, NoteWeight), C>,
-    C: Clone,
+    S: NbsStream<(Note, NoteWeight)>,
     I: InstrumentAudioProvider,
 {
     note_stream: S,
@@ -61,7 +60,7 @@ where
     prefetch_miss_policy: NoteAudioPrefetchMissPolicy,
     audio_cache: LruCache<NoteAudioKey, Arc<PrefetchedNoteAudio>>,
     prefetchable_event_capacity: NonZeroUsize,
-    prefetched_events: VecDeque<NbsEvent<(Note, NoteWeight, Arc<PrefetchedNoteAudio>), C>>,
+    prefetched_events: VecDeque<NbsEvent<(Note, NoteWeight, Arc<PrefetchedNoteAudio>)>>,
 }
 
 pub enum NoteAudioPrefetchMissPolicy {
@@ -113,10 +112,9 @@ enum PrefetchedNoteAudioValueWithState {
     Failed,
 }
 
-impl<S, C, I> PrefetchableNoteAudioStream<S, C, I>
+impl<S, I> PrefetchableNoteAudioStream<S, I>
 where
-    S: NbsStream<(Note, NoteWeight), C>,
-    C: Clone,
+    S: NbsStream<(Note, NoteWeight)>,
     I: InstrumentAudioProvider,
 {
     pub fn new(
@@ -150,13 +148,12 @@ where
     }
 }
 
-impl<S, C, I> NbsStream<NoteAudio, C> for PrefetchableNoteAudioStream<S, C, I>
+impl<S, I> NbsStream<NoteAudio> for PrefetchableNoteAudioStream<S, I>
 where
-    S: NbsStream<(Note, NoteWeight), C>,
-    C: Clone,
+    S: NbsStream<(Note, NoteWeight)>,
     I: InstrumentAudioProvider,
 {
-    fn next_event(&mut self) -> NbsEvent<NoteAudio, C> {
+    fn next_event(&mut self) -> NbsEvent<NoteAudio> {
         while self.prefetched_events.len() < self.prefetchable_event_capacity.get() {
             match self.note_stream.next_event() {
                 NbsEvent::NotePlay((note, weight)) => {
@@ -191,9 +188,6 @@ where
                     self.prefetched_events
                         .push_back(NbsEvent::TempoChange(tempo));
                 }
-                NbsEvent::CustomEvent(c) => {
-                    self.prefetched_events.push_back(NbsEvent::CustomEvent(c));
-                }
                 NbsEvent::NoOp => {
                     self.prefetched_events.push_back(NbsEvent::NoOp);
                 }
@@ -217,7 +211,6 @@ where
                 PrefetchedNoteAudioValueWithState::NotReady => (note, weight, audio),
             },
             NbsEvent::TempoChange(tempo) => return NbsEvent::TempoChange(tempo),
-            NbsEvent::CustomEvent(c) => return NbsEvent::CustomEvent(c),
             NbsEvent::NoOp => return NbsEvent::NoOp,
             NbsEvent::TickAdvance => return NbsEvent::TickAdvance,
             NbsEvent::EndOfStream => return NbsEvent::EndOfStream,
