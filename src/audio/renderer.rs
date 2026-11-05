@@ -17,8 +17,7 @@ impl<T> NbsAudioRenderer<T>
 where
     T: NbsStream<NoteAudio>,
 {
-    pub fn new(note_stream: T, sample_rate: SampleRate) -> Self {
-        let tempo = note_stream.default_tempo();
+    pub fn new(note_stream: T, tempo: f32, sample_rate: SampleRate) -> Self {
         let note_stream = Some(note_stream);
         NbsAudioRenderer {
             note_stream,

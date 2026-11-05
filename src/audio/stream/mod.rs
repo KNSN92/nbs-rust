@@ -13,5 +13,4 @@ pub enum NbsEvent<T> {
 
 pub trait NbsStream<T> {
     fn next_event(&mut self) -> NbsEvent<T>;
-    fn default_tempo(&self) -> f32;
 }

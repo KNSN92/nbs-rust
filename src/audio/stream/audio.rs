@@ -258,8 +258,4 @@ where
             NoteAudioPrefetchMissPolicy::Skip => NbsEvent::NoOp,
         }
     }
-
-    fn default_tempo(&self) -> f32 {
-        self.note_stream.default_tempo()
-    }
 }

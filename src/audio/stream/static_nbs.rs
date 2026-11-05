@@ -1,4 +1,8 @@
-use std::{borrow::Borrow, collections::VecDeque, sync::{Arc, RwLock, Weak}};
+use std::{
+    borrow::Borrow,
+    collections::VecDeque,
+    sync::{Arc, RwLock, Weak},
+};
 
 use crate::{
     Nbs, Tick,
@@ -29,10 +33,10 @@ pub struct StaticNbsStreamStateHandle {
 
 impl StaticNbsStreamStateHandle {
     pub fn get_state(&mut self) -> StaticNbsStreamState {
-        let state = self.state.upgrade()
-            .map(
-                |state| *state.read().unwrap()
-            )
+        let state = self
+            .state
+            .upgrade()
+            .map(|state| *state.read().unwrap())
             .unwrap_or(self.latest);
         self.latest = state;
         state
@@ -113,9 +117,5 @@ impl<T: Borrow<Nbs> + Clone> NbsStream<(Note, NoteWeight)> for StaticNbsStream<T
         } else {
             return NbsEvent::TickAdvance;
         }
-    }
-
-    fn default_tempo(&self) -> f32 {
-        self.nbs.borrow().header.song_meta.tempo
     }
 }
