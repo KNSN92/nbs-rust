@@ -1,10 +1,10 @@
 use crate::audio::{
-    Frame, NbsEvent, NbsStream, SampleRate, mixer::NoteAudioMixer, note_audio::NoteAudio,
+    Frame, NbsEvent, NbsEventSource, SampleRate, mixer::NoteAudioMixer, note_audio::NoteAudio,
 };
 
 pub struct NbsAudioRenderer<T>
 where
-    T: NbsStream<NoteAudio>,
+    T: NbsEventSource<Item = NoteAudio>,
 {
     note_stream: Option<T>,
     mixer: NoteAudioMixer,
@@ -15,7 +15,7 @@ where
 
 impl<T> NbsAudioRenderer<T>
 where
-    T: NbsStream<NoteAudio>,
+    T: NbsEventSource<Item = NoteAudio>,
 {
     pub fn new(note_stream: T, tempo: f32, sample_rate: SampleRate) -> Self {
         let note_stream = Some(note_stream);

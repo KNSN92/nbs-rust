@@ -8,7 +8,7 @@ use lru::LruCache;
 
 use crate::{
     audio::{
-        AudioBuffer, NbsEvent, NbsStream, SampleRate,
+        AudioBuffer, NbsEvent, NbsEventSource, SampleRate,
         instrument::InstrumentAudioProvider,
         note_audio::{NoteAudio, NoteAudioKey, NoteWeight},
         resampler::{
@@ -50,7 +50,7 @@ pub enum CacheCapacity {
 
 pub struct PrefetchableNoteAudioStream<S, I>
 where
-    S: NbsStream<(Note, NoteWeight)>,
+    S: NbsEventSource<Item = (Note, NoteWeight)>,
     I: InstrumentAudioProvider,
 {
     note_stream: S,
@@ -114,7 +114,7 @@ enum PrefetchedNoteAudioValueWithState {
 
 impl<S, I> PrefetchableNoteAudioStream<S, I>
 where
-    S: NbsStream<(Note, NoteWeight)>,
+    S: NbsEventSource<Item = (Note, NoteWeight)>,
     I: InstrumentAudioProvider,
 {
     pub fn new(
@@ -148,11 +148,13 @@ where
     }
 }
 
-impl<S, I> NbsStream<NoteAudio> for PrefetchableNoteAudioStream<S, I>
+impl<S, I> NbsEventSource for PrefetchableNoteAudioStream<S, I>
 where
-    S: NbsStream<(Note, NoteWeight)>,
+    S: NbsEventSource<Item = (Note, NoteWeight)>,
     I: InstrumentAudioProvider,
 {
+    type Item = NoteAudio;
+
     fn next_event(&mut self) -> NbsEvent<NoteAudio> {
         while self.prefetched_events.len() < self.prefetchable_event_capacity.get() {
             match self.note_stream.next_event() {

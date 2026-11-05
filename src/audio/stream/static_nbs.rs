@@ -6,7 +6,7 @@ use std::{
 
 use crate::{
     Nbs, Tick,
-    audio::{NbsEvent, NbsStream, TempoMap, note_audio::NoteWeight},
+    audio::{NbsEvent, NbsEventSource, TempoMap, note_audio::NoteWeight},
     noteblock::{Layer, Note},
 };
 
@@ -67,7 +67,9 @@ impl<T: Borrow<Nbs> + Clone> StaticNbsStream<T> {
     }
 }
 
-impl<T: Borrow<Nbs> + Clone> NbsStream<(Note, NoteWeight)> for StaticNbsStream<T> {
+impl<T: Borrow<Nbs> + Clone> NbsEventSource for StaticNbsStream<T> {
+    type Item = (Note, NoteWeight);
+
     fn next_event(&mut self) -> NbsEvent<(Note, NoteWeight)> {
         if let Some(event) = self.queued_event.pop_front() {
             return event;
