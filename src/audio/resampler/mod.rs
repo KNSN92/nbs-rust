@@ -31,13 +31,6 @@ pub trait AsyncAudioResampler {
         pitch: f64,
         callback: impl FnOnce(Option<AudioBuffer>) + Send + 'static,
     );
-
-    fn into_sync(self) -> impl SyncAudioResampler
-    where
-        Self: Sized + Send + 'static,
-    {
-        AsyncToSyncResamplerAdapter::new(self)
-    }
 }
 
 struct SyncToAsyncResamplerPayload(
@@ -84,7 +77,7 @@ impl<T: SyncAudioResampler + Send> AsyncAudioResampler for SyncToAsyncResamplerA
         pitch: f64,
         callback: impl FnOnce(Option<AudioBuffer>) + Send + 'static,
     ) {
-        //* senderがNoneになるのはinto_syncが呼ばれた際のみで、その時にはselfを消費するので、もうrequest_resampleを呼ぶことは出来ず、ここに到達することはないため、unwrapしても安全。
+        //* senderがNoneになるのはdropが呼ばれた時のみで、もうrequest_resampleを呼ぶことは出来ず、ここに到達することはないため、unwrapしても安全。
         let result = self
             .sender
             .as_ref()
@@ -99,20 +92,6 @@ impl<T: SyncAudioResampler + Send> AsyncAudioResampler for SyncToAsyncResamplerA
             callback(None);
         }
     }
-
-    fn into_sync(mut self) -> impl SyncAudioResampler
-    where
-        Self: Sized + Send + 'static,
-    {
-        self.sender.take();
-        //* join_handleがNoneになるのはdropが呼ばれた際か今から呼ぶ部分のみで、その時にはselfを消費するので、もうinto_syncを呼ぶことは出来ず、ここに到達することはないため、unwrapしても安全。
-        //* Dropの方では結果を返す必要が無いのでif letでunwrapせずにjoinしているが、ここでは結果を返す必要があるのでunwrapしている。
-        self.join_handle
-            .take()
-            .unwrap()
-            .join()
-            .expect("Resampler thread panicked! This is a bug in the resampler implementation.")
-    }
 }
 
 impl<T: SyncAudioResampler + Send + 'static> Drop for SyncToAsyncResamplerAdapter<T> {
@@ -123,38 +102,5 @@ impl<T: SyncAudioResampler + Send + 'static> Drop for SyncToAsyncResamplerAdapte
                 "Resampler thread panicked! This is a bug in the resampler implementation.",
             );
         }
-    }
-}
-
-pub struct AsyncToSyncResamplerAdapter<T: AsyncAudioResampler> {
-    resampler: T,
-}
-
-impl<T: AsyncAudioResampler> AsyncToSyncResamplerAdapter<T> {
-    pub fn new(resampler: T) -> Self {
-        AsyncToSyncResamplerAdapter { resampler }
-    }
-}
-
-impl<T: AsyncAudioResampler> SyncAudioResampler for AsyncToSyncResamplerAdapter<T> {
-    fn resample(
-        &self,
-        frames: AudioBuffer,
-        sample_rate: SampleRate,
-        pitch: f64,
-    ) -> Option<AudioBuffer> {
-        let (sender, receiver) = unbounded();
-        self.resampler
-            .request_resample(frames, sample_rate, pitch, move |result| {
-                let _ = sender.send(result);
-            });
-        receiver.recv().ok().flatten()
-    }
-
-    fn into_async(self) -> impl AsyncAudioResampler
-    where
-        Self: Sized + Send + 'static,
-    {
-        self.resampler
     }
 }
