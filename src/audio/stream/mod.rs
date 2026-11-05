@@ -11,6 +11,37 @@ pub enum NbsEvent<T> {
     EndOfStream,
 }
 
+impl<T> NbsEvent<T> {
+    pub fn map_note<U, F>(self, f: F) -> NbsEvent<U>
+    where
+        F: FnOnce(T) -> U,
+    {
+        match self {
+            NbsEvent::NotePlay(note) => NbsEvent::NotePlay(f(note)),
+            NbsEvent::TempoChange(tempo) => NbsEvent::TempoChange(tempo),
+            NbsEvent::NoOp => NbsEvent::NoOp,
+            NbsEvent::TickAdvance => NbsEvent::TickAdvance,
+            NbsEvent::EndOfStream => NbsEvent::EndOfStream,
+        }
+    }
+
+    pub fn and_then_note<U, F>(self, f: F) -> NbsEvent<U>
+    where
+        F: FnOnce(T) -> Option<U>,
+    {
+        match self {
+            NbsEvent::NotePlay(note) => match f(note) {
+                Some(new_note) => NbsEvent::NotePlay(new_note),
+                None => NbsEvent::NoOp,
+            },
+            NbsEvent::TempoChange(tempo) => NbsEvent::TempoChange(tempo),
+            NbsEvent::NoOp => NbsEvent::NoOp,
+            NbsEvent::TickAdvance => NbsEvent::TickAdvance,
+            NbsEvent::EndOfStream => NbsEvent::EndOfStream,
+        }
+    }
+}
+
 pub trait NbsEventSource {
     type Item;
 
