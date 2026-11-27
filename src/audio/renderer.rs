@@ -41,6 +41,10 @@ where
         self.mixer.mixed_notes()
     }
 
+    pub fn set_volume(&mut self, volume: f32) {
+        self.mixer.set_volume(volume);
+    }
+
     //TODO: 曲の長さをDurationで取得する関数を追加したい。
 
     fn samples_per_tick(&self) -> usize {
@@ -75,9 +79,7 @@ where
         Some(self.mixer.next_frame())
     }
 
-    //TODO: 何故か音割れ？になっているのでfixしないといけないよ。どこが悪いのか検討つきませ〜ん:(
-    #[allow(unused)]
-    fn fill_buffer(&mut self, buf: &mut [Frame]) {
+    pub fn fill_buffer(&mut self, buf: &mut [Frame]) -> bool {
         let mut i = 0;
         while i < buf.len() {
             let remaining = buf.len() - i;
@@ -93,5 +95,6 @@ where
                 break;
             }
         }
+        self.note_stream.is_some() || !self.mixer.is_empty()
     }
 }

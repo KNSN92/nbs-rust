@@ -34,6 +34,7 @@ impl PlayingNoteAudio {
 pub struct NoteAudioMixer {
     note_audios: Vec<PlayingNoteAudio>,
     chunk: [Frame; 8],
+    volume: f32x16,
     pos: usize,
 }
 
@@ -42,6 +43,7 @@ impl NoteAudioMixer {
         Self {
             note_audios: Vec::new(),
             chunk: [[0.0, 0.0]; 8],
+            volume: f32x16::ONE,
             pos: 0,
         }
     }
@@ -58,6 +60,10 @@ impl NoteAudioMixer {
         self.note_audios.is_empty()
     }
 
+    pub fn set_volume(&mut self, volume: f32) {
+        self.volume = f32x16::new([volume; 16]);
+    }
+
     pub fn next_chunk(&mut self) -> [Frame; 8] {
         let mut chunk_acc = f32x16::ZERO;
         let mut i = 0;
@@ -69,17 +75,18 @@ impl NoteAudioMixer {
                 self.note_audios.swap_remove(i);
             }
         }
+        chunk_acc *= self.volume;
         let chunk = unsafe { mem::transmute(chunk_acc) }; // Transmute the f32x16([f32; 16]) back to [[f32; 2]; 8]
         chunk
     }
 
     pub fn next_frame(&mut self) -> Frame {
-        let frame = self.chunk[self.pos];
-        self.pos += 1;
         if self.pos >= 8 {
             self.chunk = self.next_chunk();
             self.pos = 0;
         }
+        let frame = self.chunk[self.pos];
+        self.pos += 1;
         frame
     }
 
@@ -87,7 +94,7 @@ impl NoteAudioMixer {
         let mut i = 0;
         while i < buf.len() {
             let remaining = buf.len() - i;
-            if self.pos > 0 || remaining < 8 {
+            if self.pos < 8 || remaining < 8 {
                 buf[i] = self.next_frame();
                 i += 1;
             } else {
