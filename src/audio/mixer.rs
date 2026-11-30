@@ -2,7 +2,7 @@ use std::mem;
 
 use wide::f32x16;
 
-use crate::audio::{AudioBuffer, Frame, note_audio::NoteAudio};
+use crate::audio::{AudioBuffer, Frame, SampleRate, note_audio::NoteAudio};
 
 #[derive(Debug)]
 struct PlayingNoteAudio {
@@ -33,23 +33,29 @@ impl PlayingNoteAudio {
 #[derive(Debug)]
 pub struct NoteAudioMixer {
     note_audios: Vec<PlayingNoteAudio>,
-    chunk: [Frame; 8],
+    sample_rate: SampleRate,
     volume: f32x16,
+    chunk: [Frame; 8],
     pos: usize,
 }
 
 impl NoteAudioMixer {
-    pub fn new() -> Self {
+    pub fn new(sample_rate: SampleRate) -> Self {
         Self {
             note_audios: Vec::new(),
-            chunk: [[0.0, 0.0]; 8],
+            sample_rate,
             volume: f32x16::ONE,
+            chunk: [[0.0, 0.0]; 8],
             pos: 0,
         }
     }
 
-    pub fn mix_note(&mut self, audio: NoteAudio) {
+    pub fn mix_note(&mut self, audio: NoteAudio) -> Result<(), NoteAudio> {
+        if audio.sample_rate() != self.sample_rate {
+            return Err(audio);
+        }
         self.note_audios.push(PlayingNoteAudio::new(audio));
+        Ok(())
     }
 
     pub fn mixed_notes(&self) -> usize {

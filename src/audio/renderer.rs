@@ -24,7 +24,7 @@ where
             sample_rate,
             samples_until_next_tick: 0,
             tempo,
-            mixer: NoteAudioMixer::new(),
+            mixer: NoteAudioMixer::new(sample_rate),
         }
     }
 
@@ -54,7 +54,7 @@ where
     fn tick(&mut self) {
         while let Some(note_stream) = &mut self.note_stream {
             match note_stream.next_event() {
-                NbsEvent::NotePlay(audio) => self.mixer.mix_note(audio),
+                NbsEvent::NotePlay(audio) => _ = self.mixer.mix_note(audio),
                 NbsEvent::TempoChange(tempo) => self.tempo = tempo,
                 NbsEvent::NoOp => continue,
                 NbsEvent::TickAdvance => break,
